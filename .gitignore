@@ -1,0 +1,12 @@
+# Build output
+src/doom/build/
+src/fw/build/
+
+# Your scale's own stock sector, saved on the first install.
+# Keep this file -- it is how you put your scale back. It is yours and
+# belongs to your device, so it does not go into the repository.
+backup/
+
+# Python
+__pycache__/
+*.pyc

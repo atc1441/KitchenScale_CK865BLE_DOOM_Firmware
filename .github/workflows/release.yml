@@ -1,0 +1,91 @@
+# Build the firmware on every push and publish it as a release.
+#
+# The release carries everything somebody needs to flash a scale without
+# cloning anything: the image, the game data and the tools, laid out in the
+# same paths as the repository so the installer's defaults just work.
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ARM toolchain
+        uses: carlosperate/arm-none-eabi-gcc-action@v1
+        with:
+          release: '13.2.Rel1'
+
+      - name: Build
+        run: make -C src/doom doom
+
+      - name: Version
+        id: ver
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=v1.0.$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Package
+        id: pack
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          P="CK865BLE-DOOM-$V"
+          mkdir -p "$P/src/doom/build" "$P/src/tools" "$P/src/stub" "$P/data"
+          cp src/doom/build/doom.bin src/doom/build/doom.elf "$P/src/doom/build/"
+          cp src/tools/install.py src/tools/flasher.py src/tools/remote.py "$P/src/tools/"
+          cp src/stub/call_stub.bin "$P/src/stub/"
+          cp data/nor.bin "$P/data/"
+          cp README.md LICENSE requirements.txt "$P/"
+          cp -r LICENSES "$P/"
+          zip -qr "$P.zip" "$P"
+          echo "zip=$P.zip" >> "$GITHUB_OUTPUT"
+          echo "name=$P" >> "$GITHUB_OUTPUT"
+          sha256sum src/doom/build/doom.bin "$P.zip" | tee checksums.txt
+
+      - name: Artefacts for pull requests
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: ${{ steps.pack.outputs.zip }}
+
+      - name: Release
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.version }}
+          name: ${{ steps.ver.outputs.version }}
+          body: |
+            Firmware for the CK865BLE kitchen scale (Onmicro HS6621CG),
+            built from ${{ github.sha }}.
+
+            **`CK865BLE-DOOM-${{ steps.ver.outputs.version }}.zip` has everything you
+            need to flash a scale** - the image, the DOOM game data and the
+            tools. Unpack it, then:
+
+            ```sh
+            pip install -r requirements.txt
+            python src/tools/install.py --data data/nor.bin
+            ```
+
+            `doom.bin` is the bare image, for anyone who already has the tools.
+
+            See the README for the wiring and for how to put the stock
+            firmware back.
+          files: |
+            ${{ steps.pack.outputs.zip }}
+            src/doom/build/doom.bin
+            checksums.txt

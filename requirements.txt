@@ -1,0 +1,7 @@
+# Everything the flashing tools need.
+#   pip install -r requirements.txt
+#
+# pylink-square talks to the J-Link DLL, which comes with SEGGER's
+# J-Link Software and Documentation Pack -- install that first:
+#   https://www.segger.com/downloads/jlink/
+pylink-square>=1.0
