@@ -16,6 +16,10 @@ of the one sector it changes, so `--restore` puts the scale back to the
 firmware it was sold with. The full list is
 [further down](#what-exactly-gets-written).
 
+This repo is made together with this explanation video:(click on it)
+
+[![YoutubeVideo](https://img.youtube.com/vi/KdlHvkbaw4I/0.jpg)](https://www.youtube.com/watch?v=KdlHvkbaw4I)
+
 <img src="docs/scale-doom.jpg" width="460" alt="DOOM running on the scale">
 
 *E1M1, on a kitchen scale.*
